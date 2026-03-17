@@ -1,0 +1,40 @@
+name: DAB and database CI
+
+on:
+  push:
+    paths:
+      - 'Session-Keynote/database/**'
+      - 'Session-Keynote/data-api/**'
+      - 'Session-Keynote/tests/AgentsDb.Tests/**'
+  pull_request:
+    paths:
+      - 'Session-Keynote/database/**'
+      - 'Session-Keynote/data-api/**'
+      - 'Session-Keynote/tests/AgentsDb.Tests/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'preview'
+
+      - name: Install sqlpackage
+        run: dotnet tool install -g microsoft.sqlpackage
+
+      - name: Run tests
+        working-directory: Session-Keynote/tests/AgentsDb.Tests
+        run: dotnet test --logger "trx;LogFileName=results.trx"
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: Session-Keynote/tests/AgentsDb.Tests/TestResults/results.trx
